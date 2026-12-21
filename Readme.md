@@ -52,7 +52,7 @@ AWS Amplify (Next.js Admin Dashboard)
 ## Tech Stack (What We Used & What Each Piece Does)
 
 * **VoBiz (Telephony Webhook)**  
-  Receives incoming call recordings via `/vobiz/recording-done` (`CallUUID`, `From`, `RecordUrl`) and responds with XML instructions to close the call cleanly.
+  Receives incoming call recordings via `/vobiz/recording-done` (`CallUUID`, `From`, `RecordUrl`) and responds with XML instructions to close the call cleanly. Call recordings remain stored on VoBiz; our backend only stages them temporarily in S3 for transcription and deletes those copies immediately afterward.
 
 * **AWS Lambda — FastAPI + Mangum (`ap-south-1`)**  
   Acts as the central agent orchestrator. It exposes a serverless Function URL, downloads the call audio, coordinates transcription and LLM extraction, and updates the database.
@@ -102,7 +102,7 @@ Because this was built for an **AWS competition**, our original plan was a 100% 
 * Add multilingual speech-to-text and response handling for regional Indian languages.
 * With a dedicated budget, move off free-tier limits to provisioned throughput, dedicated Indian telephony lines, and an async **Amazon SQS** pipeline for production-grade reliability.
 * **Async pipeline:** Decouple webhook receipt from transcription/extraction using **Amazon SQS** so VoBiz receives an instant `200 OK`.
-
+* Note on adding to the same order via a second phone call: Right now, every new call to `/vobiz/recording-done` creates a brand-new ORD-* record in orders rather than merging into an earlier open draft. All edits to an existing order happen on the dashboard after the call.
 
 ## Deployed endpoints
 
