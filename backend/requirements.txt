@@ -1,0 +1,6 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+asyncpg>=0.29
+pyjwt>=2.9
+bcrypt>=4.2
+pydantic[email]>=2.8
