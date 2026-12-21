@@ -13,6 +13,7 @@ from .auth import hash_password
 logger = logging.getLogger("harish.schema")
 
 SCHEMA_STATEMENTS = [
+    "CREATE EXTENSION IF NOT EXISTS pg_trgm",
     """
     CREATE TABLE IF NOT EXISTS admins (
         id SERIAL PRIMARY KEY,

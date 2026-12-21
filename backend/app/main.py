@@ -1,20 +1,24 @@
+import asyncio
 import logging
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Literal
+from xml.sax.saxutils import escape
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.responses import Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
 
 from .auth import create_token, current_admin, verify_password
 from .db import close_pool, get_pool, init_pool
 from .schema import apply_schema, seed, seed_call_sessions
+from .vobiz import process_recording
+from mangum import Mangum
 
 logging.basicConfig(level=logging.INFO)
-
 OrderStatus = Literal[
     "PENDING_SHOP_APPROVAL", "PENDING_CUSTOMER_CONFIRM", "CONFIRMED", "CANCELLED"
 ]
@@ -32,6 +36,55 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Harish & Company Order API", version="1.1.0", lifespan=lifespan)
+
+
+@app.post("/vobiz/answer")
+async def vobiz_answer(request: Request):
+    form = await request.form()
+    call_uuid = str(form.get("CallUUID") or form.get("CallSid") or "")
+    phone = str(form.get("From") or "")
+    public_base = os.environ.get("VOBIZ_PUBLIC_BASE_URL", "").rstrip("/")
+    recording_action = (
+        f"{public_base}/vobiz/recording-done"
+        if public_base
+        else "/vobiz/recording-done"
+    )
+    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Speak>Welcome to Harish and Company. Please state the medicines and quantities you want to order after the beep.</Speak>
+  <Record action="{escape(recording_action, {'\"': '&quot;'})}" maxLength="60" playBeep="true" finishOnKey="#" />
+</Response>"""
+    return Response(content=xml, media_type="application/xml")
+
+
+@app.post("/vobiz/recording-done")
+async def vobiz_recording_done(request: Request):
+    form = await request.form()
+    call_uuid = str(form.get("CallUUID") or form.get("CallSid") or "")
+    phone = str(form.get("From") or "")
+    record_url = str(
+        form.get("RecordUrl")
+        or form.get("RecordingUrl")
+        or form.get("recording_url")
+        or ""
+    )
+    if not call_uuid or not phone or not record_url:
+        logging.getLogger("harish.vobiz").error(
+            "Incomplete VoBiz recording callback: CallUUID=%r From=%r RecordUrl=%r",
+            call_uuid,
+            phone,
+            record_url,
+        )
+        raise HTTPException(status_code=400, detail="Missing VoBiz call, phone, or recording URL")
+    else:
+        await process_recording(call_uuid, phone, record_url)
+
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        "<Response><Speak>Thank you. We have received your order and will send "
+        "a confirmation shortly.</Speak></Response>"
+    )
+    return Response(content=xml, media_type="application/xml")
 
 origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
 app.add_middleware(
@@ -400,6 +453,32 @@ async def list_call_sessions(
     ]
 
 
+_db_init_lock = asyncio.Lock()
+
+
+# Ensures the asyncpg pool is created on Lambda cold starts
+# because Mangum runs with lifespan="off".
+@app.middleware("http")
+async def ensure_db_pool(request: Request, call_next):
+    try:
+        get_pool()
+    except RuntimeError:
+        async with _db_init_lock:
+            try:
+                get_pool()
+            except RuntimeError:
+                pool = await init_pool()
+                async with pool.acquire() as conn:
+                    await apply_schema(conn)
+                    await seed(conn)
+                    await seed_call_sessions(conn)
+    return await call_next(request)
+
+
 @app.get("/")
 async def root():
     return {"service": "harishandcompany-api", "time": datetime.now(timezone.utc).isoformat()}
+
+
+# AWS Lambda entrypoint
+handler = Mangum(app, lifespan="off")
