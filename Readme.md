@@ -1,12 +1,6 @@
 # Harish Voice-to-Order
 
-**Voice orders for a medical shop — without risking a wrong medicine.**
-## The problem
-
-A lot of shops get orders on phone calls, and those calls require the shopkeeper's constant attention to pick up, which is very time-consuming. Local medical shops and wholesale distributors handle a steady stream of repeat phone orders during peak hours, and writing down medicine names, dosages, and quantities on paper/manual enteries on softwares use by them is repeatitive ,it can be automated(that is the actual cream value of AI , to eradicate repeatitive stuff).
-
-At the same time, **unchecked AI automation is unsafe for pharmacies**: dispatching the wrong medicine or wrong quantity is unacceptable. Shopkeepers need an agent that can take the phone call, record the spoken order into the database automatically, and send the order summary to both the customer and the shopkeeper so both can verify it before anything is shipped.
-
+**Voice orders for a medical shop — eradicating repeatitive tasks.**
 
 ![Next.js](https://img.shields.io/badge/Next.js-Amplify-black)
 ![AWS](https://img.shields.io/badge/AWS-ap--south--1-orange)
@@ -15,6 +9,12 @@ At the same time, **unchecked AI automation is unsafe for pharmacies**: dispatch
 ![Amazon%20Bedrock](https://img.shields.io/badge/Amazon-Bedrock-purple)
 ![Gemini%20Fallback](https://img.shields.io/badge/Fallback-Gemini%20API-4285F4)
 ![Neon%20PostgreSQL](https://img.shields.io/badge/DB-Neon%20PostgreSQL-00E599)
+## The problem
+
+A lot of shops get orders on phone calls, and those calls require the shopkeeper's constant attention to pick up, which is very time-consuming. Local medical shops and wholesale distributors handle a steady stream of repeat phone orders during peak hours, and writing down medicine names, dosages, and quantities on paper/manual enteries on softwares use by them is repeatitive ,it can be automated(that is the actual cream value of AI , to eradicate repeatitive stuff).
+
+At the same time, **unchecked AI automation is unsafe for pharmacies**: dispatching the wrong medicine or wrong quantity is unacceptable. Shopkeepers need an agent that can take the phone call, record the spoken order into the database automatically, and send the order summary to both the customer and the shopkeeper so both can verify it before anything is shipped.
+
 
 > Most AI order bots automate blindly. Harish Voice-to-Order prepares the draft — the shopkeeper approves the bill.
 
