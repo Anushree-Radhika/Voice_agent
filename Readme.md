@@ -12,7 +12,6 @@
 ![Neon%20PostgreSQL](https://img.shields.io/badge/DB-Neon%20PostgreSQL-00E599)
 
 ---
-
 ## Problem
 
 Shops spend excessive time answering repetitive phone calls just to take routine orders. Manually writing them down delays operations and risks costly errors in medicine names or quantities.
